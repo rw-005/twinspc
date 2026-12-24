@@ -988,13 +988,49 @@ async function checkUpdate(){
   showUpd(v);
  }catch(e){}
 }
+async function updRun(v,b){
+ const n=NAT0();if(!n)return;
+ const apk=/^https?:/.test(String(v.apk||''))?v.apk:UPD_URL()+(v.apk||'twinspos.apk');
+ if(!n.installApk){n.openUrl({url:apk}).catch(()=>toast('Tidak bisa membuka halaman download'));return}
+ const t0=b.textContent;b.disabled=true;b.textContent='Mengunduh…';
+ let h=null;try{h=await n.addListener('updProgress',e=>{b.textContent='Mengunduh '+e.pct+'%'})}catch(_){}
+ try{
+  const r=await n.installApk({url:apk});
+  if(r&&r.needPermission)toast('Izinkan TWINS POS memasang aplikasi, lalu kembali dan tekan tombol update lagi');
+ }catch(e){toast((e&&e.message)||'Gagal mengunduh update')}
+ finally{try{h&&h.remove()}catch(_){}b.disabled=false;b.textContent=t0}
+}
+async function updFetch(){
+ const n=NAT0();const cur=await n.appInfo();
+ const r=await fetch(UPD_URL()+'version.json?t='+Date.now(),{cache:'no-store'});
+ if(!r.ok)throw new Error('Server update menjawab '+r.status);
+ return{cur,v:await r.json()};
+}
+function updCard(){
+ const n=NAT0();
+ if(!n)return card('Update Sistem','Versi aplikasi',`<div class="mut" style="font-size:14px;line-height:1.6">Versi web mengikuti versi terbaru saat halaman dimuat ulang (Ctrl+F5). Untuk aplikasi PC, pasang installer (EXE) terbaru di atas yang lama. Update langsung dari dalam aplikasi tersedia di aplikasi Android.</div>`);
+ setTimeout(async()=>{try{const i=await n.appInfo();const e=document.getElementById('upd_cur');if(e)e.textContent='v'+i.name+' (kode '+i.code+')'}catch(_){}},60);
+ return card('Update Sistem','Periksa dan pasang versi terbaru aplikasi',`<div style="font-size:14.5px;line-height:1.7"><div>Versi terpasang: <b id="upd_cur">…</b></div><div id="upd_st" class="mut">Tekan "Cek Update" untuk memeriksa versi terbaru.</div></div><div class="mrow" style="margin-top:12px"><button class="btn" id="upd_chk" onclick="updCheckUi()">Cek Update</button><button class="btn pri" id="upd_go" style="display:none">Update Sekarang</button></div>`);
+}
+async function updCheckUi(){
+ const st=document.getElementById('upd_st'),go=document.getElementById('upd_go'),ck=document.getElementById('upd_chk');if(!st)return;
+ go.style.display='none';ck.disabled=true;st.className='mut';st.textContent='Memeriksa…';
+ try{
+  const {cur,v}=await updFetch();
+  if(+v.code>+cur.code){
+   st.className='';st.innerHTML='Tersedia versi <b>v'+esc(String(v.name||v.code))+'</b>'+(v.notes?'<div class="mut" style="font-size:13px">'+esc(String(v.notes))+'</div>':'');
+   go.style.display='';go.onclick=()=>updRun(v,go);
+  }else{st.className='';st.innerHTML='✓ Aplikasi sudah versi terbaru (v'+esc(String(cur.name))+').'}
+ }catch(e){st.className='';st.style.color='var(--bad)';st.textContent='Gagal memeriksa update: '+((e&&e.message)||'tidak ada koneksi');setTimeout(()=>{st.style.color=''},0)}
+ finally{ck.disabled=false}
+}
 function showUpd(v){
  const old=document.getElementById('updbar');if(old)old.remove();
  const el=document.createElement('div');el.id='updbar';
  el.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;background:#2457f5;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:14px';
  el.innerHTML='<div style="flex:1;min-width:0"><b>Update tersedia · v'+esc(String(v.name||v.code))+'</b>'+(v.notes?'<div style="opacity:.9;font-size:12px;margin-top:2px">'+esc(String(v.notes))+'</div>':'')+'</div><button id="updgo" style="border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#fff;color:#2457f5">Download</button><button id="updx" aria-label="Tutup" style="border:0;background:transparent;color:#fff;font-size:20px;padding:4px 8px">✕</button>';
  document.body.appendChild(el);
- document.getElementById('updgo').onclick=()=>{const n=NAT0();n&&n.openUrl({url:UPD_URL()}).catch(()=>toast('Tidak bisa membuka halaman download'))};
+ document.getElementById('updgo').onclick=()=>updRun(v,document.getElementById('updgo'));
  document.getElementById('updx').onclick=()=>el.remove();
 }
 /* ---------- Peringatan shift lama yang belum ditutup (>18 jam) ---------- */
@@ -3313,7 +3349,7 @@ function setModal(tab){
  if(tab==='sync')body=syncCard();
  if(tab==='simpan')body=storageCard();
  if(tab==='struk')body=strukEd();
- if(tab==='sinkron')body=syncRunCard()+rstCard();
+ if(tab==='sinkron')body=updCard()+syncRunCard()+rstCard();
  if(tab==='pelayan')body=wCard();
  if(tab==='kds')body=kdsCardSet();
  if(tab==='layar')body=cdCardSet();
