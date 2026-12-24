@@ -2300,13 +2300,17 @@ function textModal(title,txt,wa,extra,kind){
 /* tampilan singkat setelah pembayaran: hanya terima kasih, total tagihan, kembalian (tunai). Tombol cetak tetap ada. */
 function paidModal(t){
  window._rt=receiptText(t);window._rk='receipt';
- const cash=t.payments.some(p=>p.m==='tunai');
- openModal(`<div class="pw"><div class="pt">Terima kasih 🙏</div><div class="mut" style="font-size:14px">${esc(t.no)}</div>
- <div class="pbox"><div><small>Total tagihan</small><b>${rp(t.total)}</b></div>${cash?`<div class="kb"><small>Kembalian</small><b>${rp(t.change||0)}</b></div>`:''}</div>
- <div class="mrow"><button class="btn pri" onclick="printText(window._rt,window._rk)">${ic('printer',16)} Cetak</button></div>
- <label style="text-align:left;margin-top:14px">Kirim struk lewat WhatsApp</label><div style="display:flex;gap:8px"><input id="pw_wa" type="tel" inputmode="tel" value="${esc(t.custWa||(t.customer?t.customer.wa:''))}" placeholder="No. WA pelanggan, mis. 0812…" onkeydown="if(event.key==='Enter')sendPaidWA('${t.id}')"><button class="btn pri" style="min-width:128px" onclick="sendPaidWA('${t.id}')">Kirim WA</button></div>
- ${(()=>{const jb=(db.jobs||[]).find(x=>x.ref===t.no);return jb?`<div class="mrow"><button class="btn pri" onclick="jobShare('${jb.id}')">Kirim link status ke pelanggan</button></div>`:''})()}
- ${ticketBtns(t.id)}<div class="mrow"><button class="btn big" style="margin-top:0" onclick="closeModal()">Tutup</button></div></div>`,false,'paid');
+ const pays=(t.payments||[]).map(p=>`<div class="mj-ps"><span>${esc((typeof METHODS!=='undefined'&&METHODS[p.m])||p.m)}</span><b>${rp(p.ap!=null?p.ap:p.amount||0)}</b></div>`).join('');
+ const jb=(db.jobs||[]).find(x=>x.ref===t.no);
+ openModal(`<div class="mj-ph"><div class="logo sm">TWINS<span>POS</span></div></div>
+ <div class="mj-pb"><div class="mj-ck">✓</div><div class="mj-pt">Sukses!</div><div class="mut" style="font-size:13px;margin-top:2px">${esc(t.no)}</div>
+ <div class="mj-pr"><span>Total Tagihan</span><b>${rp(t.total)}</b></div>${pays}
+ <div class="mj-pd"></div><div class="mj-pr"><span>Kembalian</span><b>${rp(t.change||0)}</b></div>
+ <div class="mj-pg"><button class="btn" onclick="const w=document.getElementById('pw_row');w.style.display=w.style.display==='none'?'flex':'none'">${ic('upload',16)} Bagikan Struk</button><button class="btn" onclick="printText(window._rt,window._rk)">${ic('printer',16)} Cetak</button></div>
+ <div id="pw_row" style="display:none;gap:8px;margin-top:10px"><input id="pw_wa" type="tel" inputmode="tel" value="${esc(t.custWa||(t.customer?t.customer.wa:''))}" placeholder="No. WA pelanggan, mis. 0812…" onkeydown="if(event.key==='Enter')sendPaidWA('${t.id}')"><button class="btn pri" style="min-width:110px" onclick="sendPaidWA('${t.id}')">Kirim WA</button></div>
+ ${jb?`<div class="mrow"><button class="btn" onclick="jobShare('${jb.id}')">Kirim link status ke pelanggan</button></div>`:''}
+ ${ticketBtns(t.id)}
+ <button class="btn pri mj-go" style="margin-top:12px" onclick="closeModal()">Selesai</button></div>`,false,'paid2');
  $('#modal').style.padding='0';
 }
 function validWA(n){n=normWA(n);return n.length>=10&&n.length<=15}
@@ -6829,6 +6833,19 @@ html[data-theme=dark] .mj-bd.ok{background:#12301c;color:#6fdc8c}html[data-theme
 .sheet.panel{max-width:100%!important;width:100%;height:100vh!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;box-shadow:none}
 .sheet.panel .ph-head{padding-left:max(22px,calc((100% - 1280px)/2));padding-right:max(22px,calc((100% - 1280px)/2))}
 .sheet.panel .ph-body{padding-left:max(22px,calc((100% - 1280px)/2));padding-right:max(22px,calc((100% - 1280px)/2));padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+
+/* ===== Layar sukses setelah bayar (gaya Majoo, tampilan TWINS POS) ===== */
+#modal:has(.sheet.paid2){background:var(--pri)!important;backdrop-filter:none;padding:0;align-items:stretch;justify-content:center}
+.sheet.paid2{padding:0!important;max-width:460px!important;width:100%;height:100vh;height:100dvh;max-height:100dvh!important;border-radius:0!important;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,50,.3)}
+.mj-ph{background:linear-gradient(135deg,var(--hd1,var(--pri)),var(--hd2,var(--pri)));padding:16px;text-align:center;flex-shrink:0}
+.mj-ph .logo{display:inline-block;color:#fff;font-size:22px}
+.mj-pb{flex:1;min-height:0;overflow:auto;padding:14px 22px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;display:flex;flex-direction:column}
+.mj-ck{font-size:26px;font-weight:800;width:46px;height:46px;border-radius:50%;background:#dcf7e3;color:var(--ok,#1aa05a);display:grid;place-items:center;margin:4px auto 6px}
+.mj-pt{font-size:24px;font-weight:800;margin-bottom:12px}
+.mj-pr,.mj-ps{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:17px;text-align:left}.mj-pr b,.mj-ps b{font-weight:800}
+.mj-ps{color:var(--tx)}.mj-pd{border-top:1px solid var(--bd);margin:6px 0}
+.mj-pg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding-top:18px}.mj-pg .btn{white-space:nowrap;padding:0 8px;font-size:15px;min-height:50px;border:2px solid var(--pri);color:var(--pri);background:transparent}
+.sheet.paid2 .mj-go{min-height:54px;font-size:17px;width:100%}
 </style><script>
 function entGet(){try{return Object.assign({on:true,catPhoto:true,product:'compact',position:'top',size:'medium',profile:true},JSON.parse(localStorage.getItem('twins_ent_ui')||'{}'))}catch(e){return {on:true,catPhoto:true,product:'compact',position:'top',size:'medium',profile:true}}}
 function entPhotos(){try{return JSON.parse(localStorage.getItem('twins_ent_photos')||'{}')}catch(e){return {}}}
